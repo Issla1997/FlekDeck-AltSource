@@ -68,12 +68,12 @@ jobs:
               # Use the version in the release title/tag (handles tags like v.0.3.0).
               version_text = release.get("name") or release.get("tag_name") or ""
               match = re.search(
-                  r"\\d+(?:\\.\\d+)+(?:[-+][0-9A-Za-z.-]+)?",
+                  r"\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.-]+)?",
                   version_text,
               )
               if not match:
                   match = re.search(
-                      r"\\d+(?:\\.\\d+)+(?:[-+][0-9A-Za-z.-]+)?",
+                      r"\d+(?:\.\d+)+(?:[-+][0-9A-Za-z.-]+)?",
                       release.get("tag_name", ""),
                   )
               if not match:
@@ -107,7 +107,7 @@ jobs:
           app["versions"] = versions
           with open(source_path, "w", encoding="utf-8") as file:
               json.dump(source, file, indent=2, ensure_ascii=False)
-              file.write("\\n")
+              file.write("\n")
 
           print(f"Imported {len(versions)} FlekDeck release(s).")
           PY
