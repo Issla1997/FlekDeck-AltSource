@@ -1,0 +1,125 @@
+name: Sync FlekDeck releases to AltSource
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-flekdeck-releases
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out AltSource
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Import every published FlekDeck IPA release
+        env:
+          SOURCE_REPOSITORY: flekstore/FlekDeck
+        run: |
+          python3 <<'PY'
+          import json
+          import os
+          import re
+          import urllib.request
+
+          repository = os.environ["SOURCE_REPOSITORY"]
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "User-Agent": "FlekDeck-AltSource-release-sync",
+          }
+
+          releases = []
+          page = 1
+          while True:
+              url = (
+                  f"https://api.github.com/repos/{repository}/releases"
+                  f"?per_page=100&page={page}"
+              )
+              request = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  batch = json.load(response)
+              releases.extend(batch)
+              if len(batch) < 100:
+                  break
+              page += 1
+
+          versions = []
+          for release in releases:
+              if release.get("draft"):
+                  continue
+
+              ipa_assets = [
+                  asset for asset in release.get("assets", [])
+                  if asset.get("name", "").lower().endswith(".ipa")
+              ]
+              if not ipa_assets:
+                  continue
+
+              # Use the version in the release title/tag (handles tags like v.0.3.0).
+              version_text = release.get("name") or release.get("tag_name") or ""
+              match = re.search(
+                  r"\\d+(?:\\.\\d+)+(?:[-+][0-9A-Za-z.-]+)?",
+                  version_text,
+              )
+              if not match:
+                  match = re.search(
+                      r"\\d+(?:\\.\\d+)+(?:[-+][0-9A-Za-z.-]+)?",
+                      release.get("tag_name", ""),
+                  )
+              if not match:
+                  print(f"Skipping release without a recognizable version: {release.get('tag_name')}")
+                  continue
+
+              # One AltSource version entry per release, using its first IPA asset.
+              asset = ipa_assets[0]
+              versions.append({
+                  "version": match.group(0),
+                  "date": release.get("published_at") or release.get("created_at"),
+                  "downloadURL": asset["browser_download_url"],
+                  "size": asset.get("size", 0),
+                  "localizedDescription": release.get("body") or release.get("name") or "",
+              })
+
+          versions.sort(key=lambda item: item.get("date") or "", reverse=True)
+
+          source_path = "AltSource.json"
+          with open(source_path, "r", encoding="utf-8") as file:
+              source = json.load(file)
+
+          app = next(
+              (item for item in source.get("apps", [])
+               if item.get("bundleIdentifier") == "com.fs.flekdeck"),
+              None,
+          )
+          if app is None:
+              raise SystemExit("Could not find com.fs.flekdeck in AltSource.json")
+
+          app["versions"] = versions
+          with open(source_path, "w", encoding="utf-8") as file:
+              json.dump(source, file, indent=2, ensure_ascii=False)
+              file.write("\\n")
+
+          print(f"Imported {len(versions)} FlekDeck release(s).")
+          PY
+
+      - name: Commit updated AltSource
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- AltSource.json; then
+            echo "AltSource is already up to date."
+            exit 0
+          fi
+          git add AltSource.json
+          git commit -m "chore: sync FlekDeck releases"
+          git push
