@@ -1,0 +1,44 @@
+name: Migrate Imgur images to GitHub
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - AltSource.json
+
+permissions:
+  contents: write
+
+jobs:
+  migrate-images:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Download source images
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p images
+
+          curl --fail --location --retry 3 --retry-delay 2 -A "Mozilla/5.0" "https://i.imgur.com/KZbjlQW.png" -o images/source-icon.png
+          curl --fail --location --retry 3 --retry-delay 2 -A "Mozilla/5.0" "https://i.imgur.com/NlqeFyx.png" -o images/flekdeck-icon.png
+          curl --fail --location --retry 3 --retry-delay 2 -A "Mozilla/5.0" "https://i.imgur.com/DCEi4dh.jpeg" -o images/screenshot-1.jpeg
+          curl --fail --location --retry 3 --retry-delay 2 -A "Mozilla/5.0" "https://i.imgur.com/NWlwsMm.jpeg" -o images/screenshot-2.jpeg
+          curl --fail --location --retry 3 --retry-delay 2 -A "Mozilla/5.0" "https://i.imgur.com/GTWXY8B.jpeg" -o images/screenshot-3.jpeg
+          curl --fail --location --retry 3 --retry-delay 2 -A "Mozilla/5.0" "https://i.imgur.com/DPBO1d6.jpeg" -o images/screenshot-4.jpeg
+          curl --fail --location --retry 3 --retry-delay 2 -A "Mozilla/5.0" "https://i.imgur.com/sRITqBE.jpeg" -o images/screenshot-5.jpeg
+          curl --fail --location --retry 3 --retry-delay 2 -A "Mozilla/5.0" "https://i.imgur.com/fU7pDhd.jpeg" -o images/screenshot-6.jpeg
+
+      - name: Commit downloaded images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add images/
+          if ! git diff --cached --quiet; then
+            git commit -m "Add source and FlekDeck images"
+            git push
+          fi
