@@ -18,7 +18,7 @@
       "subtitle": "A powerful app environment for iOS",
       "localizedDescription": "If you used LiveContainer, then to save progress in applications/games, put FlekDeck on top (do not delete LiveContainer).\n\nRun your apps inside FlekDeck — a powerful app environment designed to feel like a second operating system.\n\nFlekDeck brings a familiar Home Screen, built-in multitasking, fast app switching, a dedicated Installer, and extensive customization into one seamless experience.\n\nDiscover and install apps from your repositories, run multiple apps at the same time, customize your workspace, and switch between apps just like you’re used to on iOS.\n\nBuilt on LiveContainer and reimagined from the ground up, FlekDeck also includes dozens of compatibility and stability improvements for hundreds of apps.",
       "iconURL": "https://raw.githubusercontent.com/Issla1997/FlekDeck-AltSource/main/images/FlekDeckLogo.png",
-      "tintColor": "#a886f7",
+      "tintColor": "#ac6cd2",
       "category": "utilities",
       "screenshots": [
         "https://raw.githubusercontent.com/Issla1997/FlekDeck-AltSource/main/images/ScreenShot1.jpeg",
